@@ -1,0 +1,49 @@
+name: Desktop apps (macOS and Windows)
+
+# Runs when a version tag such as v0.1.0 is pushed, or by hand from the Actions tab.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+          - platform: windows-latest
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'desktop-latest' }}
+          releaseName: 'Glyde ${{ github.ref_type == ''tag'' && github.ref_name || ''latest build'' }}'
+          releaseBody: |
+            Desktop builds of Glyde for macOS (Apple silicon and Intel) and Windows.
+            These test builds are not code-signed yet, so your computer will warn you the first time.
+            macOS: right-click Glyde, choose Open, then Open again.
+            Windows: on the blue SmartScreen box, choose More info, then Run anyway.
+          releaseDraft: false
+          prerelease: true
+          args: ${{ matrix.args }}

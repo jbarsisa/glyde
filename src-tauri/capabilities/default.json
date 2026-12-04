@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Glyde needs no native permissions: it is the web app in a window.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
